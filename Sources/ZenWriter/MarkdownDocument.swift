@@ -1,5 +1,6 @@
 import SwiftUI
 import UniformTypeIdentifiers
+import Foundation
 
 extension UTType {
     static let markdown = UTType(importedAs: "net.daringfireball.markdown", conformingTo: .plainText)
@@ -18,6 +19,7 @@ struct MarkdownDocument: FileDocument {
         self.text = text
     }
     func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
-        FileWrapper(regularFileWithContents: Data(text.utf8))
+        NotificationCenter.default.post(name: .zenWriterDocumentSaved, object: nil)
+        return FileWrapper(regularFileWithContents: Data(text.utf8))
     }
 }

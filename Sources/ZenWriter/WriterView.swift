@@ -4,6 +4,7 @@ import ZenCore
 struct WriterView: View {
     @EnvironmentObject private var archive: ArchiveModel
     @EnvironmentObject private var workspace: WriterWorkspace
+    @EnvironmentObject private var backup: BackupCoordinator
     @StateObject private var window = WriterWindow()
     @AppStorage("archiveSidebarVisible") private var sidebarVisible = true
     @State private var sidebarBeforeFocus = true
@@ -15,6 +16,7 @@ struct WriterView: View {
     @State private var preview = false
     @State private var focus = false
     @State private var showExport = false
+    @State private var showConnections = false
     @State private var showAppearance = false
     @State private var showActions = false
     private var theme: WriterTheme { WriterTheme(rawValue: themeName) ?? .gruvboxDark }
@@ -83,8 +85,17 @@ struct WriterView: View {
         .alert("Archive", isPresented: Binding(get: { archive.error != nil }, set: { if !$0 { archive.error = nil } })) {
             Button("OK") { archive.error = nil }
         } message: { Text(archive.error ?? "") }
+        .onReceive(NotificationCenter.default.publisher(for: .zenWriterDocumentSaved)) { _ in
+            backup.scheduleAutoBackup(archiveRoot: archive.root)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .zenWriterOpenConnections)) { _ in
+            showConnections = true
+        }
         .sheet(isPresented: $showExport) {
             ArticleExportView(source: document.text, fileURL: fileURL, theme: theme) { document.text = $0 }
+        }
+        .sheet(isPresented: $showConnections) {
+            ConnectionsView(theme: theme)
         }
     }
 
@@ -124,10 +135,12 @@ struct WriterView: View {
                         .popover(isPresented: $showActions, arrowEdge: .bottom) { documentActions }
                 }
                 Rectangle().fill(Color(theme.muted).opacity(0.16)).frame(width: 1, height: 17)
+                Button { showConnections = true } label: { Image(systemName: "externaldrive.badge.icloud").frame(width: 32, height: 32) }
+                    .help("Connections & Backup").accessibilityLabel("Connections and Backup")
                 Button { showExport = true } label: {
                     HStack(spacing: 7) { Image(systemName: "square.and.arrow.up"); Text("Export") }
                         .padding(.horizontal, 10).frame(height: 32)
-                }.accessibilityLabel("Export").help("Export a Markdown article")
+                }.accessibilityLabel("Export and Publish").help("Export and publish")
             }
         }
         .buttonStyle(QuietButtonStyle(theme: theme))
@@ -142,7 +155,8 @@ struct WriterView: View {
             action("Open Markdown…", symbol: "folder", shortcut: "⌘O") { NSDocumentController.shared.openDocument(nil) }
             action("Save", symbol: "arrow.down.to.line", shortcut: "⌘S") { NSApp.sendAction(#selector(NSDocument.save(_:)), to: nil, from: nil) }
             Rectangle().fill(Color(theme.muted).opacity(0.13)).frame(height: 1).padding(.vertical, 6)
-            action("Export article…", symbol: "square.and.arrow.up", shortcut: "") { showExport = true }
+            action("Export & Publish…", symbol: "square.and.arrow.up", shortcut: "") { showExport = true }
+            action("Connections & Backup…", symbol: "externaldrive.badge.icloud", shortcut: "") { showConnections = true }
             action("Show in Finder", symbol: "doc", shortcut: "") { if let fileURL { NSWorkspace.shared.activateFileViewerSelecting([fileURL]) } }.disabled(fileURL == nil)
         }.padding(8).frame(width: 245).background(Color(theme.surface))
             .foregroundStyle(Color(theme.foreground)).preferredColorScheme(theme.scheme)

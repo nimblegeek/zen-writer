@@ -83,7 +83,11 @@ public struct ArchiveStore: Sendable {
     }
     public func trash(_ source: URL) throws {
         try trash(source) { url in
+            #if canImport(Darwin)
             try FileManager.default.trashItem(at: url, resultingItemURL: nil)
+            #else
+            throw ArticleError.invalid("Moving items to Trash is available on macOS.")
+            #endif
         }
     }
     // Keep validation shared between the native Trash operation and isolated filesystem tests.

@@ -22,25 +22,32 @@ public enum ArticleExporter {
     }
 
     @discardableResult public static func save(_ prepared: PreparedExport) throws -> URL {
+        #if canImport(Darwin)
         let coordinator = NSFileCoordinator()
         var coordinationError: NSError?
         var outcome: Result<URL, Error> = .failure(ArticleError.invalid("Could not coordinate the article save."))
         coordinator.coordinate(writingItemAt: prepared.destination, options: .forReplacing, error: &coordinationError) { destination in
-            do {
-                let current = try existingData(at: destination)
-                guard current == prepared.previousData else {
-                    throw ArticleError.invalid("This article changed since you reviewed it. Check the current version before saving again.")
-                }
-                if !prepared.isUnchanged {
-                    let data = Data(prepared.publication.markdown.utf8)
-                    if current == nil { try data.write(to: destination, options: .withoutOverwriting) }
-                    else { try data.write(to: destination, options: .atomic) }
-                }
-                outcome = .success(destination)
-            } catch { outcome = .failure(error) }
+            do { outcome = .success(try write(prepared, to: destination)) }
+            catch { outcome = .failure(error) }
         }
         if let coordinationError { throw coordinationError }
         return try outcome.get()
+        #else
+        return try write(prepared, to: prepared.destination)
+        #endif
+    }
+
+    private static func write(_ prepared: PreparedExport, to destination: URL) throws -> URL {
+        let current = try existingData(at: destination)
+        guard current == prepared.previousData else {
+            throw ArticleError.invalid("This article changed since you reviewed it. Check the current version before saving again.")
+        }
+        if !prepared.isUnchanged {
+            let data = Data(prepared.publication.markdown.utf8)
+            if current == nil { try data.write(to: destination, options: .withoutOverwriting) }
+            else { try data.write(to: destination, options: .atomic) }
+        }
+        return destination
     }
 
     private static func existingData(at url: URL) throws -> Data? {

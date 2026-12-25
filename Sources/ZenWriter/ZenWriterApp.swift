@@ -11,10 +11,11 @@ struct ZenWriterApp: App {
     }
     @StateObject private var workspace = WriterWorkspace()
     @StateObject private var archive = ArchiveModel()
+    @StateObject private var backup = BackupCoordinator()
     @AppStorage("archiveSidebarVisible") private var sidebarVisible = true
     var body: some Scene {
         DocumentGroup(newDocument: MarkdownDocument()) { file in
-            WriterView(document: file.$document, fileURL: file.fileURL).environmentObject(archive).environmentObject(workspace)
+            WriterView(document: file.$document, fileURL: file.fileURL).environmentObject(archive).environmentObject(workspace).environmentObject(backup)
         }
         .defaultSize(width: 1120, height: 760)
         .windowStyle(.hiddenTitleBar)
@@ -22,6 +23,11 @@ struct ZenWriterApp: App {
             CommandMenu("Archive") {
                 Button(sidebarVisible ? "Hide Archive" : "Show Archive") { sidebarVisible.toggle() }.keyboardShortcut("b", modifiers: .command)
                 Button("Show Archive in Finder") { NSWorkspace.shared.open(archive.root) }
+                Button("Connections & Backup…") { NotificationCenter.default.post(name: .zenWriterOpenConnections, object: nil) }
+                Button("Back up Archive Now") { Task { await backup.backupNow(archiveRoot: archive.root) } }
+            }
+            CommandMenu("Publish") {
+                Button("Connections & Backup…") { NotificationCenter.default.post(name: .zenWriterOpenConnections, object: nil) }
             }
         }
         Settings { WriterSettings() }
@@ -45,6 +51,8 @@ struct WriterSettings: View {
             Text("Plain Markdown. Your files, wherever you keep them.")
                 .font(.caption).foregroundStyle(.secondary)
             Text("Zen Writer works entirely on your Mac. Article export is optional and saves ordinary Markdown files.")
+                .font(.caption).foregroundStyle(.secondary)
+            Text("Cloud backup, website publishing, and X posting stay off until you add credentials in Connections & Backup.")
                 .font(.caption).foregroundStyle(.secondary)
         }.padding(28).frame(width: 420)
     }
