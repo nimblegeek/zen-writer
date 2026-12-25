@@ -12,7 +12,11 @@ public struct Article: Equatable, Sendable {
         var lines = normalized.components(separatedBy: "\n")
         var values: [String: String] = [:]
         extraFields = []
-        if lines.first == "---", let end = lines.dropFirst().firstIndex(of: "---") {
+        if let json = Self.jsonHeader(in: lines) {
+            values = json.values
+            extraFields = json.extraFields
+            lines = json.body
+        } else if lines.first == "---", let end = lines.dropFirst().firstIndex(of: "---") {
             for line in lines[1..<end] {
                 guard let colon = line.firstIndex(of: ":") else {
                     extraFields.append(line)
@@ -83,11 +87,37 @@ public struct Article: Equatable, Sendable {
         guard markdown.utf8.count < 900_000 else { throw ArticleError.invalid("This article is too large. Keep Markdown files under 900 KB.") }
     }
 
-    public var markdown: String {
-        var fields = ["title: \"\(title)\"", "publishedAt: \"\(date)\""]
-        if !excerpt.isEmpty { fields.append("excerpt: \"\(excerpt)\"") }
-        fields += extraFields
-        return "---\n" + fields.joined(separator: "\n") + "\n---\n\n" + body
+    public var markdown: String { markdown(format: .yaml) }
+
+    public func markdown(format: FrontmatterFormat) -> String {
+        Frontmatter.render(article: self, format: format)
+    }
+
+    private static func jsonHeader(in lines: [String]) -> (values: [String: String], extraFields: [String], body: [String])? {
+        guard let first = lines.first, first.trimmingCharacters(in: .whitespaces).hasPrefix("{"),
+              let end = lines.firstIndex(of: "---"), end > 0 else { return nil }
+        let jsonText = lines[..<end].joined(separator: "\n")
+        guard let data = jsonText.data(using: .utf8),
+              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
+        var values: [String: String] = [:]
+        var extra: [String] = []
+        for (key, raw) in object {
+            let value = stringify(raw)
+            if ["title", "publishedAt", "excerpt"].contains(key) { values[key] = value }
+            else { extra.append("\(key): \(value)") }
+        }
+        extra.sort()
+        var body = Array(lines.dropFirst(end + 1))
+        if body.first == "" { body.removeFirst() }
+        return (values, extra, body)
+    }
+
+    private static func stringify(_ raw: Any) -> String {
+        if let string = raw as? String { return string }
+        if let number = raw as? NSNumber { return number.stringValue }
+        if JSONSerialization.isValidJSONObject(raw), let data = try? JSONSerialization.data(withJSONObject: raw, options: [.sortedKeys]),
+           let text = String(data: data, encoding: .utf8) { return text }
+        return String(describing: raw)
     }
 }
 

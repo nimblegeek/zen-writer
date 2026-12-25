@@ -46,7 +46,7 @@ Artifacts are written to `build/releases/`, which is excluded from Git. The pack
 
 The app has softly rounded, continuous window corners and its own themed title bar, window buttons, document strip, archive selection, and font/document menus. Drag an empty part of the top bar to move the window; double-click it to zoom. The top-left controls close, minimize, and maximize or restore the window. Closing still uses macOS document handling to protect unsaved writing.
 
-The **…** menu contains New, Open, Save, and Export. The macOS global menu bar, keyboard shortcuts, and standard file dialogs remain available. Appearance changes only affect how Markdown is displayed, never the file’s contents.
+The **…** menu contains New, Open, Save, Export & Publish, and Connections & Backup. The macOS global menu bar, keyboard shortcuts, and standard file dialogs remain available. Appearance changes only affect how Markdown is displayed, never the file’s contents.
 
 ## Local writing archive
 
@@ -56,17 +56,27 @@ The archive starts in `~/Library/Application Support/Zen Writer/Archive`. It con
 
 Selecting a text opens it in the app’s themed document strip, backed by native macOS documents. Existing documents stay open, preserving edits and undo history; use **⌘S** to save immediately. Renaming or moving an open text uses macOS document handling. Close texts inside a folder before moving or renaming that folder. Existing files are never silently replaced. Files created elsewhere appear after returning to the app or choosing **Refresh archive**. **⌘N** creates an unsaved document; **⌘S** lets you choose its location, which can be outside the archive. Creating a text from the sidebar saves it directly inside the selected archive folder.
 
-## Optional article export
+## Optional article export and publishing
 
-**Export** opens a sheet for title, filename, publication date, excerpt, and a preview. **Apply metadata** adds frontmatter to the document. **Export Markdown…** saves the article anywhere using the standard Save dialog.
+**Export** opens **Export & Publish** for title, filename, publication date, excerpt, and a preview. **Apply metadata** adds frontmatter to the document. **Export Markdown…** saves the article anywhere using the standard Save dialog.
 
 You can optionally choose a **Quick export folder**. **Save to folder** then writes `<filename>.md` there, with confirmation before replacing an existing file. Concurrent changes are detected before replacement. No website folder is selected by default. **Clear** disconnects the shortcut.
 
-For Jonas’s blog, you can explicitly select its `src/thoughts` directory as the quick export folder. That is only a convenient local destination: the app has no dependency on the website project and never commits, pushes, or deploys anything.
+Local export remains available with no account and no network. Cloud features stay off until you configure them.
 
-A matching first Markdown heading becomes the article title, avoiding a duplicate heading in the body. Existing frontmatter fields are preserved. The first version exports text; media attachments remain separate files.
+A matching first Markdown heading becomes the article title, avoiding a duplicate heading in the body. Existing frontmatter fields are preserved. Export currently handles text; media attachments remain separate files.
 
-Automated tests cover archive folders, renaming and moves, imports, duplicate protection, article parsing, Unicode, path validation, local export, replacement, concurrent changes, and symbolic links. Test exports use temporary folders with no website structure.
+## Optional connections, backup, and publishing
+
+**Connections & Backup** is available from the toolbar, the document menu, and the Archive menu. GitHub and X credentials are stored in macOS Keychain, never in `UserDefaults` or plain files. Repository names, branches, folders, and other non-secret settings are yours to fill in.
+
+- **Private GitHub backup.** Configure `owner/repo`, branch, and an optional base path, then **Test connection**. **Back up Archive Now** syncs the active archive’s folders and Markdown files through the GitHub REST API. Unchanged files are skipped by Git blob SHA. If a remote file changed independently, the backup stops instead of overwriting it. **Auto-back up on save** is optional. The sheet shows the last backup time, file count, and errors if you are offline or unauthenticated.
+- **Website (GitHub).** The Export & Publish sheet can commit a Markdown file to a repository you choose, or open a pull request. Set `owner/repo`, branch, directory, YAML or JSON-header frontmatter, and review the exact path and generated Markdown before publishing. Existing file SHAs are checked before updates. Successful publishes show a link to the commit or pull request.
+- **X.** Stealth Check is on by default and highlights configurable phrases such as `this book`, `chapter`, and `manuscript`. **Copy Rich Text for X Articles** places HTML, RTF, and Markdown on the pasteboard, and **Open X Articles Composer** opens `https://x.com/compose/articles`, because X does not offer a public API for long-form Articles. A companion post or thread can be published with the X API after confirmation, using OAuth 1.0a or an OAuth 2.0 user token. Each post shows a 280-character count.
+
+The app remains offline-first. Users who never open Connections & Backup keep a local writing tool with no required network access.
+
+Automated tests cover archive folders, renaming and moves, imports, duplicate protection, article parsing, Unicode, path validation, local export, replacement, concurrent changes, symbolic links, frontmatter generation, GitHub SHA backup planning, stealth-check detection, Markdown-to-X-Article HTML conversion, 280-character thread validation, OAuth 1.0a signatures, and mocked Keychain/HTTP flows. Test exports use temporary folders with no website structure.
 
 ## Build on it
 
