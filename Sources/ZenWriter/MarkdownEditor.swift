@@ -63,7 +63,7 @@ struct MarkdownEditor: NSViewRepresentable {
         editor.defaultParagraphStyle = paragraph
         editor.typingAttributes = [.font: font, .foregroundColor: theme.foreground, .paragraphStyle: paragraph]
         editor.placeholderTitleFont = writingFont.native(size: EditorLayout.placeholderTitleSize(fontSize: fontSize), semibold: true)
-        editor.placeholderSubtitleFont = WriterFont.workSans.native(size: EditorLayout.placeholderSubtitleSize(fontSize: fontSize))
+        editor.placeholderSubtitleFont = writingFont.native(size: EditorLayout.placeholderSubtitleSize(fontSize: fontSize))
         editor.placeholderColor = theme.muted.withAlphaComponent(EditorLayout.placeholderOpacity)
         let storage = editor.textStorage
         storage?.beginEditing()

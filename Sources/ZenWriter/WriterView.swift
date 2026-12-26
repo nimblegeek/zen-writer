@@ -41,9 +41,10 @@ struct WriterView: View {
                     ZStack(alignment: .topLeading) {
                         if preview {
                             MarkdownPreview(markdown: document.text, theme: theme, fontSize: fontSize, writingFont: writingFont)
+                                .frame(maxWidth: EditorLayout.editorColumnWidth).frame(maxWidth: .infinity)
                         } else {
                             MarkdownEditor(text: $document.text, theme: theme, fontSize: fontSize, writingFont: writingFont)
-                                .frame(maxWidth: 800).frame(maxWidth: .infinity)
+                                .frame(maxWidth: EditorLayout.editorColumnWidth).frame(maxWidth: .infinity)
                         }
                     }.frame(maxWidth: .infinity, maxHeight: .infinity)
                     if !focus {

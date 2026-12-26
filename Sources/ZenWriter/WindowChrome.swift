@@ -36,6 +36,8 @@ final class WriterWindow: ObservableObject, Identifiable {
     private var documentObservation: NSKeyValueObservation?
     private var closeObserver: NSObjectProtocol?
     private var fullScreenObservers: [NSObjectProtocol] = []
+    private var sheetObservers: [NSObjectProtocol] = []
+    private var frameBeforeSheet: NSRect?
     func attach(_ window: NSWindow, theme: WriterTheme, workspace: WriterWorkspace) {
         if self.window !== window {
             self.window = window
@@ -67,6 +69,21 @@ final class WriterWindow: ObservableObject, Identifiable {
                     Task { @MainActor in self?.isFullScreen = window?.styleMask.contains(.fullScreen) ?? false }
                 }
             }
+            sheetObservers = [
+                NotificationCenter.default.addObserver(forName: NSWindow.willBeginSheetNotification, object: window, queue: .main) { [weak self, weak window] _ in
+                    Task { @MainActor in
+                        guard let window, !window.styleMask.contains(.fullScreen) else { return }
+                        self?.frameBeforeSheet = window.frame
+                    }
+                },
+                NotificationCenter.default.addObserver(forName: NSWindow.didEndSheetNotification, object: window, queue: .main) { [weak self, weak window] _ in
+                    Task { @MainActor in
+                        guard let self, let window, let frame = self.frameBeforeSheet, !window.styleMask.contains(.fullScreen) else { return }
+                        if window.frame != frame { window.setFrame(frame, display: true) }
+                        self.frameBeforeSheet = nil
+                    }
+                }
+            ]
             workspace.register(self)
         }
         refreshEditedState()
@@ -89,6 +106,7 @@ final class WriterWindow: ObservableObject, Identifiable {
     deinit {
         if let closeObserver { NotificationCenter.default.removeObserver(closeObserver) }
         fullScreenObservers.forEach { NotificationCenter.default.removeObserver($0) }
+        sheetObservers.forEach { NotificationCenter.default.removeObserver($0) }
     }
 }
 

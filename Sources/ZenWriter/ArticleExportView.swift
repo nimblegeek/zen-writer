@@ -226,6 +226,7 @@ struct ArticleExportView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     TextEditor(text: $threadPosts[index]).font(.system(size: 13)).frame(height: 64)
                         .scrollContentBackground(.hidden)
+                        .scrollIndicators(.hidden)
                         .padding(6)
                         .background(Color(theme.background), in: RoundedRectangle(cornerRadius: 6))
                         .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color(theme.muted).opacity(0.2)))

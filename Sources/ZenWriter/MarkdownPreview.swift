@@ -43,10 +43,9 @@ struct MarkdownPreview: View {
             .font(writingFont.swiftUI(size: fontSize))
             .foregroundStyle(Color(theme.foreground))
             .textSelection(.enabled)
-            .frame(maxWidth: 660, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, EditorLayout.textInsetWidth)
             .padding(.vertical, EditorLayout.textInsetHeight)
-            .frame(maxWidth: .infinity, alignment: .center)
         }
         .tint(Color(theme.accent))
         .background(Color(theme.background))

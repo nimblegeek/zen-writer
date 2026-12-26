@@ -5,6 +5,7 @@ final class EditorLayoutTests: XCTestCase {
     func testPlaceholderUsesTheSameInsetAsTheTextContainer() {
         XCTAssertEqual(EditorLayout.textInsetWidth, 36)
         XCTAssertEqual(EditorLayout.textInsetHeight, 40)
+        XCTAssertEqual(EditorLayout.editorColumnWidth, 800)
     }
 
     func testPlaceholderTitleTracksEditorFontSize() {

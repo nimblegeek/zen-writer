@@ -4,6 +4,7 @@ import Foundation
 public enum EditorLayout {
     public static let textInsetWidth: Double = 36
     public static let textInsetHeight: Double = 40
+    public static let editorColumnWidth: Double = 800
     public static let lineSpacingFactor: Double = 0.42
     public static let placeholderTitle = "Make room for a thought."
     public static let placeholderSubtitle = "Write in Markdown. Save with ⌘S."
