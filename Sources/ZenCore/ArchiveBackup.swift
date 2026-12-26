@@ -98,6 +98,7 @@ public struct ArchiveBackupService: Sendable {
         }
         var rootHasContent = false
         try walk(try store.contents(), folderHasMarkdown: &rootHasContent)
+        files.append(contentsOf: try BookStore.collectBackupFiles(from: store))
         return files.sorted { $0.relativePath < $1.relativePath }
     }
 

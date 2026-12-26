@@ -24,10 +24,12 @@ struct ZenWriterApp: App {
                 Button(sidebarVisible ? "Hide Archive" : "Show Archive") { sidebarVisible.toggle() }.keyboardShortcut("b", modifiers: .command)
                 Button("Show Archive in Finder") { NSWorkspace.shared.open(archive.root) }
                 Button("Connections & Backup…") { NotificationCenter.default.post(name: .zenWriterOpenConnections, object: nil) }
+                Button("Book / Manuscript…") { NotificationCenter.default.post(name: .zenWriterOpenBook, object: nil) }
                 Button("Back up Archive Now") { Task { await backup.backupNow(archiveRoot: archive.root) } }
             }
             CommandMenu("Publish") {
                 Button("Connections & Backup…") { NotificationCenter.default.post(name: .zenWriterOpenConnections, object: nil) }
+                Button("Book / Manuscript…") { NotificationCenter.default.post(name: .zenWriterOpenBook, object: nil) }
             }
         }
         Settings { WriterSettings() }

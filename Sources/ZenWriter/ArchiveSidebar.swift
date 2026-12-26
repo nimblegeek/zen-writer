@@ -93,6 +93,7 @@ struct ArchiveSidebar: View {
                             option("Show archive in Finder", symbol: "folder") { NSWorkspace.shared.open(archive.root) }
                             option("Choose archive folder…", symbol: "folder.badge.gearshape") { archive.chooseFolder() }
                             Rectangle().fill(Color(theme.muted).opacity(0.15)).frame(height: 1).padding(.vertical, 5)
+                            option("Book / Manuscript…", symbol: "book") { NotificationCenter.default.post(name: .zenWriterOpenBook, object: nil) }
                             option("Refresh archive", symbol: "arrow.clockwise") { archive.refresh() }
                         }.padding(8).frame(width: 245).background(Color(theme.surface)).foregroundStyle(Color(theme.foreground)).preferredColorScheme(theme.scheme)
                     }

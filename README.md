@@ -48,7 +48,7 @@ Artifacts are written to `build/releases/`, which is excluded from Git. The pack
 
 The app has softly rounded, continuous window corners and its own themed title bar, window buttons, document strip, archive selection, and font/document menus. Drag an empty part of the top bar to move the window; double-click it to zoom. The top-left controls close, minimize, and maximize or restore the window. Closing still uses macOS document handling to protect unsaved writing.
 
-The **…** menu contains New, Open, Save, Export & Publish, and Connections & Backup. The macOS global menu bar, keyboard shortcuts, and standard file dialogs remain available. Appearance changes only affect how Markdown is displayed, never the file’s contents.
+The **…** menu contains New, Open, Save, Export & Publish, Book / Manuscript, and Connections & Backup. The macOS global menu bar, keyboard shortcuts, and standard file dialogs remain available. Appearance changes only affect how Markdown is displayed, never the file’s contents.
 
 ## Local writing archive
 
@@ -68,17 +68,31 @@ Local export remains available with no account and no network. Cloud features st
 
 A matching first Markdown heading becomes the article title, avoiding a duplicate heading in the body. Existing frontmatter fields are preserved. Export currently handles text; media attachments remain separate files.
 
+## Book / Manuscript
+
+**Export & Publish** includes a **Book** tab for saving a dedicated book edition of the current text. The standalone essay or blog file stays unchanged. Set the book title, subtitle, and author once, then confirm the chapter title, order, status (`Outline`, `Drafting`, `Refining`, or `Book Ready`), and an optional revision note. **Save Book Version** writes a clean chapter Markdown file and a timestamped snapshot so you can browse how that chapter evolved.
+
+Book data lives in the active archive as ordinary files:
+
+- `Book/book.json` — title, author, chapter order, status, and version history
+- `Book/chapters/` — the latest book edition of each chapter
+- `Book/versions/` — timestamped Markdown snapshots of every saved book version
+
+The writing sidebar hides this managed `Book` folder so manuscript snapshots stay separate from everyday drafts. Open **Book / Manuscript** from the toolbar, the **…** menu, the Archive sidebar, or the **Archive** menu to see total word count, estimated pages (~250 words/page), chapter progress, a revision timeline, drag-or-button chapter reordering, and a compiled preview in the active writing font and theme.
+
+**Export Book** can save a compiled Markdown manuscript or a self-contained HTML book reader with a title page, table of contents, chapter breaks, and print-to-PDF styling. Book titles, authors, and chapter lists are yours to fill in; nothing is hardcoded.
+
 ## Optional connections, backup, and publishing
 
 **Connections & Backup** is available from the toolbar, the document menu, and the Archive menu. GitHub and X credentials are stored in macOS Keychain, never in `UserDefaults` or plain files. Repository names, branches, folders, and other non-secret settings are yours to fill in.
 
-- **Private GitHub backup.** Configure `owner/repo`, branch, and an optional base path, then **Test connection**. **Back up Archive Now** syncs the active archive’s folders and Markdown files through the GitHub REST API. Unchanged files are skipped by Git blob SHA. If a remote file changed independently, the backup stops instead of overwriting it. **Auto-back up on save** is optional. The sheet shows the last backup time, file count, and errors if you are offline or unauthenticated.
+- **Private GitHub backup.** Configure `owner/repo`, branch, and an optional base path, then **Test connection**. **Back up Archive Now** syncs the active archive’s folders and Markdown files through the GitHub REST API, including the `Book/` manifest and saved book-version files. Unchanged files are skipped by Git blob SHA. If a remote file changed independently, the backup stops instead of overwriting it. **Auto-back up on save** is optional. The sheet shows the last backup time, file count, and errors if you are offline or unauthenticated.
 - **Website (GitHub).** The Export & Publish sheet can commit a Markdown file to a repository you choose, or open a pull request. Set `owner/repo`, branch, directory, YAML or JSON-header frontmatter, and review the exact path and generated Markdown before publishing. Existing file SHAs are checked before updates. Successful publishes show a link to the commit or pull request.
 - **X.** Stealth Check is on by default and highlights configurable phrases such as `this book`, `chapter`, and `manuscript`. **Copy Rich Text for X Articles** places HTML, RTF, and Markdown on the pasteboard, and **Open X Articles Composer** opens `https://x.com/compose/articles`, because X does not offer a public API for long-form Articles. A companion post or thread can be published with the X API after confirmation, using OAuth 1.0a or an OAuth 2.0 user token. Each post shows a 280-character count.
 
 The app remains offline-first. Users who never open Connections & Backup keep a local writing tool with no required network access.
 
-Automated tests cover archive folders, renaming and moves, imports, duplicate protection, article parsing, Unicode, path validation, local export, replacement, concurrent changes, symbolic links, frontmatter generation, GitHub SHA backup planning, stealth-check detection, Markdown-to-X-Article HTML conversion, 280-character thread validation, OAuth 1.0a signatures, and mocked Keychain/HTTP flows. Test exports use temporary folders with no website structure.
+Automated tests cover archive folders, renaming and moves, imports, duplicate protection, article parsing, Unicode, path validation, local export, replacement, concurrent changes, symbolic links, frontmatter generation, GitHub SHA backup planning, stealth-check detection, Markdown-to-X-Article HTML conversion, 280-character thread validation, OAuth 1.0a signatures, mocked Keychain/HTTP flows, book manifest persistence, chapter book versions, reordering, word and page counts, compiled Markdown assembly, and standalone HTML book generation. Test exports use temporary folders with no website structure.
 
 ## Build on it
 
