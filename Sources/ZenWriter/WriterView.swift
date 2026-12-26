@@ -1,5 +1,6 @@
 import SwiftUI
 import ZenCore
+import ZenLayout
 
 struct WriterView: View {
     @EnvironmentObject private var archive: ArchiveModel
@@ -43,16 +44,6 @@ struct WriterView: View {
                         } else {
                             MarkdownEditor(text: $document.text, theme: theme, fontSize: fontSize, writingFont: writingFont)
                                 .frame(maxWidth: 800).frame(maxWidth: .infinity)
-                            if document.text.isEmpty {
-                                VStack(alignment: .leading, spacing: 12) {
-                                    Text("Make room for a thought.").font(writingFont.swiftUI(size: 24, semibold: true))
-                                    Text("Write in Markdown. Save with ⌘S.").font(WriterFont.workSans.swiftUI(size: 13))
-                                }
-                                .foregroundStyle(Color(theme.muted).opacity(0.65))
-                                .padding(.horizontal, 36).padding(.top, 43)
-                                .frame(maxWidth: 800, alignment: .leading).frame(maxWidth: .infinity)
-                                .allowsHitTesting(false)
-                            }
                         }
                     }.frame(maxWidth: .infinity, maxHeight: .infinity)
                     if !focus {
@@ -92,7 +83,7 @@ struct WriterView: View {
             showConnections = true
         }
         .sheet(isPresented: $showExport) {
-            ArticleExportView(source: document.text, fileURL: fileURL, theme: theme) { document.text = $0 }
+            ArticleExportView(source: document.text, fileURL: fileURL, theme: theme, writingFont: writingFont, fontSize: fontSize) { document.text = $0 }
         }
         .sheet(isPresented: $showConnections) {
             ConnectionsView(theme: theme)

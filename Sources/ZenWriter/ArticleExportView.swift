@@ -22,6 +22,8 @@ struct ArticleExportView: View {
     @AppStorage(CloudPreferences.stealthPhrases) private var stealthPhrases = StealthCheck.defaultPhrases.joined(separator: ", ")
     @AppStorage(CloudPreferences.xUsername) private var xUsername = ""
     let theme: WriterTheme
+    let writingFont: WriterFont
+    let fontSize: Double
     let updateDocument: (String) -> Void
     @State private var tab: PublishTab = .local
     @State private var article: Article
@@ -40,8 +42,8 @@ struct ArticleExportView: View {
     @State private var publishedPosts: [XPublishedPost] = []
     @State private var copiedPackage = false
 
-    init(source: String, fileURL: URL?, theme: WriterTheme, updateDocument: @escaping (String) -> Void) {
-        self.theme = theme; self.updateDocument = updateDocument
+    init(source: String, fileURL: URL?, theme: WriterTheme, writingFont: WriterFont = .workSans, fontSize: Double = 16, updateDocument: @escaping (String) -> Void) {
+        self.theme = theme; self.writingFont = writingFont; self.fontSize = fontSize; self.updateDocument = updateDocument
         let parsed = Article(markdown: source).preparedForExport
         _article = State(initialValue: parsed)
         let filename = fileURL?.deletingPathExtension().lastPathComponent ?? ""
@@ -85,11 +87,14 @@ struct ArticleExportView: View {
                 TextField("Date", text: $article.date, prompt: Text("YYYY-MM-DD"))
                 TextField("Excerpt", text: $article.excerpt, axis: .vertical).lineLimit(2...3)
             }.textFieldStyle(.roundedBorder)
-            switch tab {
-            case .local: localTab
-            case .website: websiteTab
-            case .x: xTab
+            ScrollView {
+                switch tab {
+                case .local: localTab
+                case .website: websiteTab
+                case .x: xTab
+                }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             if let error { Text(error).font(.caption).foregroundStyle(.red).textSelection(.enabled) }
             if let message { Text(message).font(.caption).foregroundStyle(Color(theme.accent)).textSelection(.enabled) }
         }
@@ -123,7 +128,7 @@ struct ArticleExportView: View {
     private var localTab: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("\(slug.isEmpty ? "your-article" : slug).md").font(.system(size: 11, design: .monospaced)).foregroundStyle(Color(theme.muted))
-            MarkdownPreview(markdown: article.markdown, theme: theme, fontSize: 16)
+            MarkdownPreview(markdown: article.markdown, theme: theme, fontSize: fontSize, writingFont: writingFont)
                 .frame(height: 220).clipShape(RoundedRectangle(cornerRadius: 8))
                 .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(theme.muted).opacity(0.2)))
             HStack {
@@ -220,6 +225,9 @@ struct ArticleExportView: View {
             ForEach(threadPosts.indices, id: \.self) { index in
                 VStack(alignment: .leading, spacing: 4) {
                     TextEditor(text: $threadPosts[index]).font(.system(size: 13)).frame(height: 64)
+                        .scrollContentBackground(.hidden)
+                        .padding(6)
+                        .background(Color(theme.background), in: RoundedRectangle(cornerRadius: 6))
                         .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color(theme.muted).opacity(0.2)))
                     HStack {
                         let remaining = XText.remaining(threadPosts[index])
