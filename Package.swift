@@ -7,8 +7,10 @@ let package = Package(
     products: [.executable(name: "ZenWriter", targets: ["ZenWriter"])],
     targets: [
         .target(name: "ZenCore"),
-        .executableTarget(name: "ZenWriter", dependencies: ["ZenCore"]),
-        .testTarget(name: "ZenCoreTests", dependencies: ["ZenCore"])
+        .target(name: "ZenLayout"),
+        .executableTarget(name: "ZenWriter", dependencies: ["ZenCore", "ZenLayout"]),
+        .testTarget(name: "ZenCoreTests", dependencies: ["ZenCore"]),
+        .testTarget(name: "ZenLayoutTests", dependencies: ["ZenLayout"])
     ],
     swiftLanguageModes: [.v5]
 )

@@ -36,7 +36,10 @@ struct ConnectionsView: View {
             HStack {
                 VStack(alignment: .leading, spacing: 5) {
                     Text("Connections & Backup").font(.system(size: 25, weight: .medium, design: .serif))
-                    Text("Optional cloud features. Writing stays local until you enable them.").font(.system(size: 12, design: .monospaced)).foregroundStyle(Color(theme.muted))
+                    Text("Optional cloud features. Writing stays local until you enable them.")
+                        .font(.system(size: 12, design: .monospaced))
+                        .foregroundStyle(Color(theme.muted))
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer()
                 Button("Done") { dismiss() }.keyboardShortcut(.cancelAction)
@@ -104,7 +107,9 @@ struct ConnectionsView: View {
                     if let error = backup.error { Text(error).font(.caption).foregroundStyle(.red).textSelection(.enabled) }
                     if let message = backup.message { Text(message).font(.caption).foregroundStyle(Color(theme.accent)) }
                 }
+                .padding(.bottom, 8)
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .textFieldStyle(.roundedBorder)
         .padding(28).frame(width: 640, height: 720)

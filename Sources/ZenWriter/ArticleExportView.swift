@@ -22,6 +22,8 @@ struct ArticleExportView: View {
     @AppStorage(CloudPreferences.stealthPhrases) private var stealthPhrases = StealthCheck.defaultPhrases.joined(separator: ", ")
     @AppStorage(CloudPreferences.xUsername) private var xUsername = ""
     let theme: WriterTheme
+    let writingFont: WriterFont
+    let fontSize: Double
     let updateDocument: (String) -> Void
     @State private var tab: PublishTab = .local
     @State private var article: Article
@@ -40,8 +42,8 @@ struct ArticleExportView: View {
     @State private var publishedPosts: [XPublishedPost] = []
     @State private var copiedPackage = false
 
-    init(source: String, fileURL: URL?, theme: WriterTheme, updateDocument: @escaping (String) -> Void) {
-        self.theme = theme; self.updateDocument = updateDocument
+    init(source: String, fileURL: URL?, theme: WriterTheme, writingFont: WriterFont = .workSans, fontSize: Double = 16, updateDocument: @escaping (String) -> Void) {
+        self.theme = theme; self.writingFont = writingFont; self.fontSize = fontSize; self.updateDocument = updateDocument
         let parsed = Article(markdown: source).preparedForExport
         _article = State(initialValue: parsed)
         let filename = fileURL?.deletingPathExtension().lastPathComponent ?? ""
@@ -85,11 +87,14 @@ struct ArticleExportView: View {
                 TextField("Date", text: $article.date, prompt: Text("YYYY-MM-DD"))
                 TextField("Excerpt", text: $article.excerpt, axis: .vertical).lineLimit(2...3)
             }.textFieldStyle(.roundedBorder)
-            switch tab {
-            case .local: localTab
-            case .website: websiteTab
-            case .x: xTab
+            ScrollView {
+                switch tab {
+                case .local: localTab
+                case .website: websiteTab
+                case .x: xTab
+                }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             if let error { Text(error).font(.caption).foregroundStyle(.red).textSelection(.enabled) }
             if let message { Text(message).font(.caption).foregroundStyle(Color(theme.accent)).textSelection(.enabled) }
         }
@@ -123,7 +128,7 @@ struct ArticleExportView: View {
     private var localTab: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("\(slug.isEmpty ? "your-article" : slug).md").font(.system(size: 11, design: .monospaced)).foregroundStyle(Color(theme.muted))
-            MarkdownPreview(markdown: article.markdown, theme: theme, fontSize: 16)
+            MarkdownPreview(markdown: article.markdown, theme: theme, fontSize: fontSize, writingFont: writingFont)
                 .frame(height: 220).clipShape(RoundedRectangle(cornerRadius: 8))
                 .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(theme.muted).opacity(0.2)))
             HStack {
@@ -219,7 +224,9 @@ struct ArticleExportView: View {
             Text("COMPANION POST OR THREAD").font(.system(size: 10, design: .monospaced)).tracking(1.4).foregroundStyle(Color(theme.muted))
             ForEach(threadPosts.indices, id: \.self) { index in
                 VStack(alignment: .leading, spacing: 4) {
-                    TextEditor(text: $threadPosts[index]).font(.system(size: 13)).frame(height: 64)
+                    ThreadPostEditor(text: $threadPosts[index], theme: theme)
+                        .frame(height: 64)
+                        .background(Color(theme.background), in: RoundedRectangle(cornerRadius: 6))
                         .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color(theme.muted).opacity(0.2)))
                     HStack {
                         let remaining = XText.remaining(threadPosts[index])
@@ -336,5 +343,64 @@ struct ArticleExportView: View {
             publishedPosts = try await CloudPreferences.xClient().publish(posts: threadPosts, username: username.isEmpty ? nil : username)
             if let url = publishedPosts.first?.url { message = "Published \(url.absoluteString)" }
         } catch { self.error = error.localizedDescription }
+    }
+}
+
+private struct ThreadPostEditor: NSViewRepresentable {
+    @Binding var text: String
+    let theme: WriterTheme
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    func makeNSView(context: Context) -> NSScrollView {
+        let scroll = NSScrollView()
+        scroll.drawsBackground = true
+        scroll.borderType = .noBorder
+        scroll.hasVerticalScroller = false
+        scroll.hasHorizontalScroller = false
+        scroll.autohidesScrollers = true
+        scroll.scrollerStyle = .overlay
+        scroll.automaticallyAdjustsContentInsets = false
+        let editor = NSTextView()
+        editor.isRichText = false
+        editor.drawsBackground = true
+        editor.isVerticallyResizable = true
+        editor.isHorizontallyResizable = false
+        editor.autoresizingMask = [.width]
+        editor.textContainer?.widthTracksTextView = true
+        editor.textContainer?.lineFragmentPadding = 0
+        editor.textContainerInset = NSSize(width: 8, height: 8)
+        editor.font = .systemFont(ofSize: 13)
+        editor.delegate = context.coordinator
+        editor.string = text
+        editor.isAutomaticQuoteSubstitutionEnabled = false
+        editor.isAutomaticDashSubstitutionEnabled = false
+        scroll.documentView = editor
+        applyTheme(scroll: scroll, editor: editor)
+        return scroll
+    }
+
+    func updateNSView(_ scroll: NSScrollView, context: Context) {
+        context.coordinator.parent = self
+        guard let editor = scroll.documentView as? NSTextView else { return }
+        if editor.string != text { editor.string = text }
+        applyTheme(scroll: scroll, editor: editor)
+    }
+
+    private func applyTheme(scroll: NSScrollView, editor: NSTextView) {
+        scroll.backgroundColor = theme.background
+        editor.backgroundColor = theme.background
+        editor.textColor = theme.foreground
+        editor.insertionPointColor = theme.accent
+        editor.font = .systemFont(ofSize: 13)
+    }
+
+    final class Coordinator: NSObject, NSTextViewDelegate {
+        var parent: ThreadPostEditor
+        init(_ parent: ThreadPostEditor) { self.parent = parent }
+        func textDidChange(_ notification: Notification) {
+            guard let editor = notification.object as? NSTextView else { return }
+            parent.text = editor.string
+        }
     }
 }

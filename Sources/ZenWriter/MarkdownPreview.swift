@@ -1,5 +1,6 @@
 import SwiftUI
 import ZenCore
+import ZenLayout
 
 struct MarkdownPreview: View {
     let markdown: String
@@ -22,10 +23,12 @@ struct MarkdownPreview: View {
                     case .paragraph(let text):
                         Text(inline(text)).lineSpacing(7)
                     case .quote(let text):
-                        HStack(alignment: .top, spacing: 16) {
-                            Rectangle().fill(Color(theme.accent)).frame(width: 2)
-                            Text(inline(text)).italic().foregroundStyle(Color(theme.muted)).lineSpacing(7)
-                        }.fixedSize(horizontal: false, vertical: true)
+                        Text(inline(text)).italic().foregroundStyle(Color(theme.muted)).lineSpacing(7)
+                            .padding(.leading, 18)
+                            .overlay(alignment: .leading) {
+                                Rectangle().fill(Color(theme.accent)).frame(width: 2)
+                            }
+                            .fixedSize(horizontal: false, vertical: true)
                     case .code(let text):
                         ScrollView(.horizontal) { Text(text).font(WriterFont.menlo.swiftUI(size: fontSize - 2)).textSelection(.enabled).padding(18) }
                             .background(Color(theme.surface), in: RoundedRectangle(cornerRadius: WriterCorners.card, style: .continuous))
@@ -40,9 +43,9 @@ struct MarkdownPreview: View {
             .font(writingFont.swiftUI(size: fontSize))
             .foregroundStyle(Color(theme.foreground))
             .textSelection(.enabled)
-            .frame(maxWidth: 660, alignment: .leading)
-            .padding(40)
-            .frame(maxWidth: .infinity, alignment: .center)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, EditorLayout.textInsetWidth)
+            .padding(.vertical, EditorLayout.textInsetHeight)
         }
         .tint(Color(theme.accent))
         .background(Color(theme.background))

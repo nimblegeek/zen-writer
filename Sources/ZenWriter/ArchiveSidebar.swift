@@ -52,18 +52,19 @@ struct ArchiveSidebar: View {
                     }.buttonStyle(.plain)
                         .contextMenu { Button("New text") { operation = .text(archive.root) }; Button("New folder") { operation = .folder(archive.root) } }
                     ArchiveRows(items: archive.items, selection: $selection, theme: theme, operate: { operation = $0 }, trash: { trashCandidate = $0 })
+                    if archive.items.isEmpty {
+                        VStack(spacing: 12) {
+                            Image(systemName: "doc.text").font(.system(size: 25, weight: .light))
+                            Text("A home for your words.").font(WriterFont.workSans.swiftUI(size: 14))
+                            Button("Create your first text") { operation = .text(archive.root) }.buttonStyle(.plain).font(.system(size: 11)).foregroundStyle(Color(theme.accent))
+                        }
+                        .frame(maxWidth: .infinity)
+                        .foregroundStyle(Color(theme.muted))
+                        .padding(.top, 28).padding(.horizontal, 8)
+                    }
                 }.padding(.horizontal, 12).padding(.vertical, 8)
             }
             .font(WriterFont.workSans.swiftUI(size: 13)).foregroundStyle(Color(theme.foreground))
-            .overlay {
-                if archive.items.isEmpty {
-                    VStack(spacing: 12) {
-                        Image(systemName: "doc.text").font(.system(size: 25, weight: .light))
-                        Text("A home for your words.").font(WriterFont.workSans.swiftUI(size: 14))
-                        Button("Create your first text") { operation = .text(archive.root) }.buttonStyle(.plain).font(.system(size: 11)).foregroundStyle(Color(theme.accent))
-                    }.foregroundStyle(Color(theme.muted)).padding(16)
-                }
-            }
             Divider().overlay(Color(theme.muted).opacity(0.12))
             HStack {
                 VStack(alignment: .leading, spacing: 3) {

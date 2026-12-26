@@ -12,7 +12,7 @@ struct AppearancePanel: View {
                 ForEach(WriterFont.allCases) { font in
                     Button { fontName = font.rawValue } label: {
                         HStack(spacing: 14) {
-                            Text(font == .menlo ? "{}" : "Aa").font(font.swiftUI(size: 25)).frame(width: 40)
+                            Text(font == .menlo ? "{}" : "Aa").font(font.swiftUI(size: 25)).frame(width: 46, alignment: .center)
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(font.name).font(font.swiftUI(size: 14, semibold: true))
                                 Text(font.detail).font(WriterFont.workSans.swiftUI(size: 10)).foregroundStyle(Color(theme.muted))
