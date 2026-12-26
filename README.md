@@ -23,6 +23,8 @@ The generated app is ad-hoc signed for local use and is not notarized by Apple. 
 
 ## Releases
 
+Pull requests to `main` run `./scripts/test.sh` and `./scripts/build-app.sh` on an Apple Silicon macOS runner. Each merge to `main` packages the app and updates the rolling [latest release](https://github.com/nimblegeek/zen-writer/releases/tag/latest) with the ZIP and SHA-256 checksum. Pushing a `v*` tag publishes a matching versioned release.
+
 [GitHub releases](https://github.com/nimblegeek/zen-writer/releases) contain the app ZIP and a SHA-256 checksum. Extract the ZIP and copy `Zen Writer.app` into `~/Applications`. Your writing archive is stored separately from the app bundle and is preserved when the app is replaced. There is no automatic updater.
 
 To test, build, verify the local signature, and package a release for your Mac’s architecture:
