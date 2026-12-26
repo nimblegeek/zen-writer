@@ -224,10 +224,8 @@ struct ArticleExportView: View {
             Text("COMPANION POST OR THREAD").font(.system(size: 10, design: .monospaced)).tracking(1.4).foregroundStyle(Color(theme.muted))
             ForEach(threadPosts.indices, id: \.self) { index in
                 VStack(alignment: .leading, spacing: 4) {
-                    TextEditor(text: $threadPosts[index]).font(.system(size: 13)).frame(height: 64)
-                        .scrollContentBackground(.hidden)
-                        .scrollIndicators(.hidden)
-                        .padding(6)
+                    ThreadPostEditor(text: $threadPosts[index], theme: theme)
+                        .frame(height: 64)
                         .background(Color(theme.background), in: RoundedRectangle(cornerRadius: 6))
                         .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color(theme.muted).opacity(0.2)))
                     HStack {
@@ -345,5 +343,64 @@ struct ArticleExportView: View {
             publishedPosts = try await CloudPreferences.xClient().publish(posts: threadPosts, username: username.isEmpty ? nil : username)
             if let url = publishedPosts.first?.url { message = "Published \(url.absoluteString)" }
         } catch { self.error = error.localizedDescription }
+    }
+}
+
+private struct ThreadPostEditor: NSViewRepresentable {
+    @Binding var text: String
+    let theme: WriterTheme
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    func makeNSView(context: Context) -> NSScrollView {
+        let scroll = NSScrollView()
+        scroll.drawsBackground = true
+        scroll.borderType = .noBorder
+        scroll.hasVerticalScroller = false
+        scroll.hasHorizontalScroller = false
+        scroll.autohidesScrollers = true
+        scroll.scrollerStyle = .overlay
+        scroll.automaticallyAdjustsContentInsets = false
+        let editor = NSTextView()
+        editor.isRichText = false
+        editor.drawsBackground = true
+        editor.isVerticallyResizable = true
+        editor.isHorizontallyResizable = false
+        editor.autoresizingMask = [.width]
+        editor.textContainer?.widthTracksTextView = true
+        editor.textContainer?.lineFragmentPadding = 0
+        editor.textContainerInset = NSSize(width: 8, height: 8)
+        editor.font = .systemFont(ofSize: 13)
+        editor.delegate = context.coordinator
+        editor.string = text
+        editor.isAutomaticQuoteSubstitutionEnabled = false
+        editor.isAutomaticDashSubstitutionEnabled = false
+        scroll.documentView = editor
+        applyTheme(scroll: scroll, editor: editor)
+        return scroll
+    }
+
+    func updateNSView(_ scroll: NSScrollView, context: Context) {
+        context.coordinator.parent = self
+        guard let editor = scroll.documentView as? NSTextView else { return }
+        if editor.string != text { editor.string = text }
+        applyTheme(scroll: scroll, editor: editor)
+    }
+
+    private func applyTheme(scroll: NSScrollView, editor: NSTextView) {
+        scroll.backgroundColor = theme.background
+        editor.backgroundColor = theme.background
+        editor.textColor = theme.foreground
+        editor.insertionPointColor = theme.accent
+        editor.font = .systemFont(ofSize: 13)
+    }
+
+    final class Coordinator: NSObject, NSTextViewDelegate {
+        var parent: ThreadPostEditor
+        init(_ parent: ThreadPostEditor) { self.parent = parent }
+        func textDidChange(_ notification: Notification) {
+            guard let editor = notification.object as? NSTextView else { return }
+            parent.text = editor.string
+        }
     }
 }
