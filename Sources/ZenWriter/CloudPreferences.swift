@@ -96,4 +96,5 @@ enum CloudPreferences {
 extension Notification.Name {
     static let zenWriterDocumentSaved = Notification.Name("zenWriterDocumentSaved")
     static let zenWriterOpenConnections = Notification.Name("zenWriterOpenConnections")
+    static let zenWriterOpenBook = Notification.Name("zenWriterOpenBook")
 }

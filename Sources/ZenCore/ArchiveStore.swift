@@ -27,6 +27,7 @@ public struct ArchiveStore: Sendable {
                 let values = try url.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey, .isRegularFileKey])
                 if values.isSymbolicLink == true { continue }
                 if values.isDirectory == true {
+                    if BookStore.isManagedBookFolder(url, archiveRoot: root) { continue }
                     items.append(ArchiveItem(url: url, children: try scan(url, depth: depth + 1)))
                 } else if values.isRegularFile == true, ["md", "markdown"].contains(url.pathExtension.lowercased()) {
                     items.append(ArchiveItem(url: url, children: nil))

@@ -18,6 +18,7 @@ struct WriterView: View {
     @State private var focus = false
     @State private var showExport = false
     @State private var showConnections = false
+    @State private var showBook = false
     @State private var showAppearance = false
     @State private var showActions = false
     private var theme: WriterTheme { WriterTheme(rawValue: themeName) ?? .gruvboxDark }
@@ -83,11 +84,20 @@ struct WriterView: View {
         .onReceive(NotificationCenter.default.publisher(for: .zenWriterOpenConnections)) { _ in
             showConnections = true
         }
+        .onReceive(NotificationCenter.default.publisher(for: .zenWriterOpenBook)) { _ in
+            showBook = true
+        }
         .sheet(isPresented: $showExport) {
-            ArticleExportView(source: document.text, fileURL: fileURL, theme: theme, writingFont: writingFont, fontSize: fontSize) { document.text = $0 }
+            ArticleExportView(source: document.text, fileURL: fileURL, archiveRoot: archive.root, theme: theme, writingFont: writingFont, fontSize: fontSize, updateDocument: { document.text = $0 }, openManuscript: {
+                showExport = false
+                DispatchQueue.main.async { showBook = true }
+            })
         }
         .sheet(isPresented: $showConnections) {
             ConnectionsView(theme: theme)
+        }
+        .sheet(isPresented: $showBook) {
+            BookManuscriptView(theme: theme, writingFont: writingFont, fontSize: fontSize, window: window.window)
         }
     }
 
@@ -129,6 +139,8 @@ struct WriterView: View {
                 Rectangle().fill(Color(theme.muted).opacity(0.16)).frame(width: 1, height: 17)
                 Button { showConnections = true } label: { Image(systemName: "externaldrive.badge.icloud").frame(width: 32, height: 32) }
                     .help("Connections & Backup").accessibilityLabel("Connections and Backup")
+                Button { showBook = true } label: { Image(systemName: "book").frame(width: 32, height: 32) }
+                    .help("Book / Manuscript").accessibilityLabel("Book and Manuscript")
                 Button { showExport = true } label: {
                     HStack(spacing: 7) { Image(systemName: "square.and.arrow.up"); Text("Export") }
                         .padding(.horizontal, 10).frame(height: 32)
@@ -148,6 +160,7 @@ struct WriterView: View {
             action("Save", symbol: "arrow.down.to.line", shortcut: "⌘S") { NSApp.sendAction(#selector(NSDocument.save(_:)), to: nil, from: nil) }
             Rectangle().fill(Color(theme.muted).opacity(0.13)).frame(height: 1).padding(.vertical, 6)
             action("Export & Publish…", symbol: "square.and.arrow.up", shortcut: "") { showExport = true }
+            action("Book / Manuscript…", symbol: "book", shortcut: "") { showBook = true }
             action("Connections & Backup…", symbol: "externaldrive.badge.icloud", shortcut: "") { showConnections = true }
             action("Show in Finder", symbol: "doc", shortcut: "") { if let fileURL { NSWorkspace.shared.activateFileViewerSelecting([fileURL]) } }.disabled(fileURL == nil)
         }.padding(8).frame(width: 245).background(Color(theme.surface))

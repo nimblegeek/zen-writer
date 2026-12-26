@@ -43,6 +43,12 @@ final class ArchiveModel: ObservableObject {
         }
     }
     func relativeName(_ url: URL) -> String { url == root ? "Archive" : String(url.path.dropFirst(root.path.count + 1)) }
+    func relativePath(for url: URL?) -> String? {
+        guard let url else { return nil }
+        let path = url.standardizedFileURL.path
+        guard path.hasPrefix(root.path + "/") else { return nil }
+        return String(path.dropFirst(root.path.count + 1))
+    }
     func item(at url: URL?) -> ArchiveItem? {
         func find(_ items: [ArchiveItem]) -> ArchiveItem? {
             for item in items { if item.url == url { return item }; if let children = item.children, let match = find(children) { return match } }

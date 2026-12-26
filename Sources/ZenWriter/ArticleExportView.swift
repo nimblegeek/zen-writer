@@ -7,6 +7,7 @@ private enum PublishTab: String, CaseIterable, Identifiable {
     case local = "Local"
     case website = "Website"
     case x = "X"
+    case book = "Book"
     var id: String { rawValue }
 }
 
@@ -21,10 +22,14 @@ struct ArticleExportView: View {
     @AppStorage(CloudPreferences.stealthEnabled) private var stealthEnabled = true
     @AppStorage(CloudPreferences.stealthPhrases) private var stealthPhrases = StealthCheck.defaultPhrases.joined(separator: ", ")
     @AppStorage(CloudPreferences.xUsername) private var xUsername = ""
+    let source: String
+    let fileURL: URL?
+    let archiveRoot: URL
     let theme: WriterTheme
     let writingFont: WriterFont
     let fontSize: Double
     let updateDocument: (String) -> Void
+    var openManuscript: () -> Void = {}
     @State private var tab: PublishTab = .local
     @State private var article: Article
     @State private var slug: String
@@ -41,9 +46,22 @@ struct ArticleExportView: View {
     @State private var threadPosts: [String] = [""]
     @State private var publishedPosts: [XPublishedPost] = []
     @State private var copiedPackage = false
+    @State private var bookTitle = ""
+    @State private var bookSubtitle = ""
+    @State private var bookAuthor = ""
+    @State private var chapterTitle = ""
+    @State private var chapterOrder = 1
+    @State private var chapterStatus = ChapterStatus.drafting
+    @State private var revisionNote = ""
+    @State private var bookStatus: BookDraftStatus?
+    @State private var selectedBookVersion: BookVersion?
+    @State private var selectedVersionMarkdown = ""
+    @State private var bookSavedURL: URL?
 
-    init(source: String, fileURL: URL?, theme: WriterTheme, writingFont: WriterFont = .workSans, fontSize: Double = 16, updateDocument: @escaping (String) -> Void) {
+    init(source: String, fileURL: URL?, archiveRoot: URL, theme: WriterTheme, writingFont: WriterFont = .workSans, fontSize: Double = 16, updateDocument: @escaping (String) -> Void, openManuscript: @escaping () -> Void = {}) {
+        self.source = source; self.fileURL = fileURL; self.archiveRoot = archiveRoot
         self.theme = theme; self.writingFont = writingFont; self.fontSize = fontSize; self.updateDocument = updateDocument
+        self.openManuscript = openManuscript
         let parsed = Article(markdown: source).preparedForExport
         _article = State(initialValue: parsed)
         let filename = fileURL?.deletingPathExtension().lastPathComponent ?? ""
@@ -78,20 +96,23 @@ struct ArticleExportView: View {
             Picker("Destination", selection: $tab) {
                 ForEach(PublishTab.allCases) { Text($0.rawValue).tag($0) }
             }.pickerStyle(.segmented)
-            Form {
-                TextField("Title", text: $article.title)
-                HStack {
-                    TextField("Filename", text: $slug)
-                    Button("From title") { slug = Article.slug(from: article.title) }
-                }
-                TextField("Date", text: $article.date, prompt: Text("YYYY-MM-DD"))
-                TextField("Excerpt", text: $article.excerpt, axis: .vertical).lineLimit(2...3)
-            }.textFieldStyle(.roundedBorder)
+            if tab != .book {
+                Form {
+                    TextField("Title", text: $article.title)
+                    HStack {
+                        TextField("Filename", text: $slug)
+                        Button("From title") { slug = Article.slug(from: article.title) }
+                    }
+                    TextField("Date", text: $article.date, prompt: Text("YYYY-MM-DD"))
+                    TextField("Excerpt", text: $article.excerpt, axis: .vertical).lineLimit(2...3)
+                }.textFieldStyle(.roundedBorder)
+            }
             ScrollView {
                 switch tab {
                 case .local: localTab
                 case .website: websiteTab
                 case .x: xTab
+                case .book: bookTab
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -101,6 +122,8 @@ struct ArticleExportView: View {
         .padding(28).frame(width: 740, height: 760)
         .background(Color(theme.surface)).foregroundStyle(Color(theme.foreground))
         .tint(Color(theme.accent)).preferredColorScheme(theme.scheme)
+        .onAppear { loadBookState() }
+        .onChange(of: tab) { _, value in if value == .book { loadBookState() } }
         .onChange(of: fingerprint) { _, _ in
             prepared = nil; error = nil; message = nil; savedURL = nil
             websitePreview = nil; websiteResult = nil; publishedPosts = []; copiedPackage = false
@@ -257,6 +280,140 @@ struct ArticleExportView: View {
             Text("X Articles have no public publish API, so rich text is copied for the composer. Direct posts use the X credentials saved in Keychain.")
                 .font(.system(size: 11)).foregroundStyle(Color(theme.muted))
         }
+    }
+
+    private var bookStore: BookStore { BookStore(archiveRoot: archiveRoot) }
+    private var sourcePath: String? {
+        guard let fileURL else { return nil }
+        let path = fileURL.standardizedFileURL.path
+        let root = archiveRoot.standardizedFileURL.path
+        guard path.hasPrefix(root + "/") else { return nil }
+        return String(path.dropFirst(root.count + 1))
+    }
+
+    private var bookTab: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Save a dedicated book edition of this text. The standalone essay stays unchanged.")
+                .font(.system(size: 12)).foregroundStyle(Color(theme.muted))
+            Form {
+                TextField("Book title", text: $bookTitle)
+                TextField("Subtitle", text: $bookSubtitle)
+                TextField("Author", text: $bookAuthor)
+                TextField("Chapter title", text: $chapterTitle)
+                Stepper("Chapter \(chapterOrder)", value: $chapterOrder, in: 1...999)
+                Picker("Status", selection: $chapterStatus) {
+                    ForEach(ChapterStatus.allCases) { Text($0.label).tag($0) }
+                }
+                TextField("Revision note", text: $revisionNote, prompt: Text("Optional, e.g. tightened the opening"))
+            }.textFieldStyle(.roundedBorder)
+            bookStatusLine
+            if let chapter = bookStatus?.chapter, !chapter.versions.isEmpty {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("SAVED VERSIONS").font(.system(size: 10, design: .monospaced)).tracking(1.4).foregroundStyle(Color(theme.muted))
+                    ForEach(chapter.versions.reversed()) { version in
+                        Button {
+                            browse(version, chapter: chapter)
+                        } label: {
+                            HStack {
+                                Text("v\(version.number)").font(.system(size: 11, design: .monospaced))
+                                Text(version.savedAt.formatted(date: .abbreviated, time: .shortened))
+                                if !version.note.isEmpty { Text("· \(version.note)").foregroundStyle(Color(theme.muted)) }
+                                Spacer()
+                            }
+                        }.buttonStyle(.plain)
+                    }
+                }
+            }
+            MarkdownPreview(
+                markdown: selectedVersionMarkdown.isEmpty ? BookStore.editionMarkdown(title: chapterTitle.isEmpty ? article.title : chapterTitle, source: source) : selectedVersionMarkdown,
+                theme: theme,
+                fontSize: fontSize,
+                writingFont: writingFont
+            )
+            .frame(height: 180).clipShape(RoundedRectangle(cornerRadius: 8))
+            .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(theme.muted).opacity(0.2)))
+            HStack {
+                Button("Save Book Version") { saveBookVersion() }.buttonStyle(.borderedProminent)
+                if selectedBookVersion != nil {
+                    Button("Show current draft") { selectedBookVersion = nil; selectedVersionMarkdown = "" }
+                }
+                Spacer()
+                if let bookSavedURL { Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([bookSavedURL]) } }
+                Button("Open Manuscript") { openManuscript() }
+            }
+            Text("Book files live in the archive’s Book folder as book.json plus Markdown chapter and version files, so private GitHub backup includes every edition.")
+                .font(.system(size: 11)).foregroundStyle(Color(theme.muted))
+        }
+    }
+
+    private var bookStatusLine: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if let status = bookStatus, status.versionCount > 0 {
+                Text("This document already has a Book Version · \(status.versionCount) \(status.versionCount == 1 ? "version" : "versions")" + (status.lastSavedAt.map { " · last saved \($0.formatted(date: .abbreviated, time: .shortened))" } ?? ""))
+                    .font(.caption)
+                Text(status.hasUnsavedChanges ? "The current draft has unsaved changes compared with the latest Book Version." : "The current draft matches the latest Book Version.")
+                    .font(.caption).foregroundStyle(status.hasUnsavedChanges ? Color.orange : Color(theme.muted))
+            } else {
+                Text("No Book Version has been saved for this document yet.").font(.caption).foregroundStyle(Color(theme.muted))
+            }
+        }
+    }
+
+    private func loadBookState() {
+        error = nil
+        do {
+            let manifest = try bookStore.load()
+            if bookTitle.isEmpty { bookTitle = manifest.title }
+            if bookSubtitle.isEmpty { bookSubtitle = manifest.subtitle }
+            if bookAuthor.isEmpty { bookAuthor = manifest.author }
+            let status = try bookStore.draftStatus(sourceMarkdown: source, sourcePath: sourcePath, chapterTitle: chapterTitle.isEmpty ? article.title : chapterTitle)
+            bookStatus = status
+            if let chapter = status.chapter {
+                chapterTitle = chapter.title
+                chapterOrder = chapter.order
+                chapterStatus = chapter.status
+            } else {
+                if chapterTitle.isEmpty { chapterTitle = article.title }
+                chapterOrder = max(1, (manifest.orderedChapters.last?.order ?? 0) + 1)
+            }
+        } catch { self.error = error.localizedDescription }
+    }
+
+    private func saveBookVersion() {
+        error = nil; message = nil
+        do {
+            let result = try bookStore.saveBookVersion(
+                BookSaveRequest(
+                    sourceMarkdown: source,
+                    sourcePath: sourcePath,
+                    chapterTitle: chapterTitle,
+                    chapterOrder: chapterOrder,
+                    status: chapterStatus,
+                    revisionNote: revisionNote,
+                    bookTitle: bookTitle,
+                    bookSubtitle: bookSubtitle,
+                    bookAuthor: bookAuthor
+                )
+            )
+            bookSavedURL = result.chapterURL
+            revisionNote = ""
+            selectedBookVersion = nil
+            selectedVersionMarkdown = ""
+            loadBookState()
+            NotificationCenter.default.post(name: .zenWriterDocumentSaved, object: nil)
+            if result.createdNewVersion {
+                message = "Saved Book Version \(result.version.number) of “\(result.chapter.title)”."
+            } else {
+                message = "This Book Version is already saved."
+            }
+        } catch { self.error = error.localizedDescription }
+    }
+
+    private func browse(_ version: BookVersion, chapter: BookChapter) {
+        do {
+            selectedVersionMarkdown = try bookStore.versionMarkdown(chapter: chapter, version: version)
+            selectedBookVersion = version
+        } catch { self.error = error.localizedDescription }
     }
 
     private func chooseDirectory() {
